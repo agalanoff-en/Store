@@ -57,9 +57,11 @@ insert into public.box_indexations (id, box_id, indexation_date, percentage, is_
 on conflict (id) do nothing;
 
 -- ---------- ЛОГИ ДОСТУПА ----------
+-- user_id оставлен NULL, т.к. ссылается на auth.users, который управляется Supabase Auth
+-- и не может быть наполнен обычным INSERT в миграции.
 insert into public.access_logs (id, target_type, box_id, filial_id, user_id, accessed_at) values
-  (1, 'box', 1, null, '00000000-0000-0000-0000-000000000001', '2026-07-27T12:30:00Z'),
-  (2, 'filial', null, 1, '00000000-0000-0000-0000-000000000001', '2026-07-27T12:15:00Z'),
-  (3, 'box', 5, null, '00000000-0000-0000-0000-000000000002', '2026-07-26T09:05:00Z'),
-  (4, 'box', 8, null, '00000000-0000-0000-0000-000000000001', '2026-07-25T18:40:00Z')
+  (1, 'box', 1, null, null, '2026-07-27T12:30:00Z'),
+  (2, 'filial', null, 1, null, '2026-07-27T12:15:00Z'),
+  (3, 'box', 5, null, null, '2026-07-26T09:05:00Z'),
+  (4, 'box', 8, null, null, '2026-07-25T18:40:00Z')
 on conflict (id) do nothing;

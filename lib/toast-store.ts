@@ -14,11 +14,21 @@ export interface ToastItem {
 
 type Listener = (toasts: ToastItem[]) => void;
 
+const EMPTY_TOASTS: ToastItem[] = [];
+
 let toasts: ToastItem[] = [];
 let listeners: Listener[] = [];
 let counter = 0;
 
+// Кэшированный снапшот для useSyncExternalStore. Хранит стабильную ссылку на
+// последнее переданное значение, чтобы getSnapshot всегда возвращал один и тот
+// же объект до фактического изменения состояния — это исключает бесконечный
+// цикл рендеринга в useSyncExternalStore.
+let cachedSnapshot: ToastItem[] = EMPTY_TOASTS;
+
 function emit() {
+  // Обновляем кэш стабильной ссылкой и только затем уведомляем подписчиков.
+  cachedSnapshot = [...toasts];
   listeners.forEach((l) => l([...toasts]));
 }
 
@@ -30,11 +40,14 @@ function subscribe(listener: Listener) {
 }
 
 function getSnapshot() {
-  return toasts;
+  return cachedSnapshot;
 }
 
+// Серверный снапшот. Этот компонент монтируется только на клиенте (см. Toaster),
+// поэтому на сервере он не вызывается. Для безопасности возвращаем тот же
+// кэшированный снапшот, что и getSnapshot, — стабильная ссылка.
 function getServerSnapshot(): ToastItem[] {
-  return [];
+  return cachedSnapshot;
 }
 
 function push(

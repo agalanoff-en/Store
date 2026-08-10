@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast, type ToastItem, type ToastVariant } from "@/lib/toast-store";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +42,24 @@ function ToastCard({ item }: { item: ToastItem }) {
 }
 
 export function Toaster() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const items = useSyncExternalStore(
     toast.subscribe,
     toast.getSnapshot,
     toast.getServerSnapshot
   );
+
+  // Не рендерим ничего на сервере и до завершения гидратации на клиенте.
+  // Это исключает расхождение снапшотов между getSnapshot и getServerSnapshot,
+  // из-за которого React предупреждал о возможном бесконечном цикле рендеринга.
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2">

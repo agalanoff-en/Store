@@ -1,0 +1,4935 @@
+openapi: 3.0.3
+info:
+  title: Storage Service Admin API
+  version: 1.0.0
+  description: |-
+    REST API кастомной административной панели сервиса хранения.
+
+    Все эндпоинты получения списков используют пагинацию. Параметр `page` выбирает страницу, а `page_size` задаёт её размер: по умолчанию 9 элементов, максимум 100. Ответ содержит поля `count`, `total_pages`, `current_page`, `page_size`, `items_on_page`, `next`, `previous` и `results`.
+paths:
+  /api/v1/admin/access-devices/:
+    get:
+      operationId: admin_access_devices_list
+      description: 'Возвращает краткий список устройств доступа. Поддерживает фильтрацию
+        по типам: lock, door и gate.'
+      summary: Получить список устройств доступа
+      parameters:
+      - in: query
+        name: device_types
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - door
+            - gate
+            - lock
+        description: Типы устройств.
+        explode: true
+        style: form
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      tags:
+      - Access devices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccessDeviceListList'
+              examples:
+                СписокУстройствДоступа:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      manufacturer_number: MFR-12345
+                      device_type: lock
+                      battery_level: 95
+                      battery_updated_at: '2026-07-27T10:00:00Z'
+                      access_device_type: box
+                  summary: Список устройств доступа
+          description: ''
+    post:
+      operationId: admin_access_devices_create
+      description: Создаёт устройство доступа. К боксу можно привязать только один
+        замок. К филиалу можно привязать любое количество дверей и ворот. Устройство
+        также можно оставить непривязанным.
+      summary: Создать устройство доступа
+      tags:
+      - Access devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessDeviceCreate'
+            examples:
+              УстройствоДоступаБокса:
+                value:
+                  box: 10
+                  filial: null
+                  access_device_id: ACCESS-DEVICE-001
+                  manufacturer_number: MFR-12345
+                  device_type: lock
+                  battery_level: 95
+                  battery_updated_at: '2026-07-27T10:00:00Z'
+                summary: Устройство доступа бокса
+              УстройствоДоступаФилиала:
+                value:
+                  box: null
+                  filial: 1
+                  access_device_id: ACCESS-DEVICE-002
+                  manufacturer_number: MFR-12346
+                  device_type: door
+                  battery_level: 80
+                  battery_updated_at: '2026-07-27T10:00:00Z'
+                summary: Устройство доступа филиала
+              НепривязанноеУстройствоДоступа:
+                value:
+                  box: null
+                  filial: null
+                  access_device_id: ACCESS-DEVICE-003
+                  manufacturer_number: MFR-12347
+                  device_type: gate
+                  battery_level: null
+                  battery_updated_at: null
+                summary: Непривязанное устройство доступа
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccessDeviceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccessDeviceCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDeviceRead'
+          description: ''
+  /api/v1/admin/access-devices/{id}/:
+    get:
+      operationId: admin_access_devices_retrieve
+      description: Возвращает подробную информацию об устройстве доступа.
+      summary: Получить устройство доступа
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Access devices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDeviceRead'
+              examples:
+                УстройствоДоступаБокса:
+                  value:
+                    id: 1
+                    box:
+                      id: 10
+                      name: Бокс 101
+                    filial: null
+                    access_device_id: ACCESS-DEVICE-001
+                    manufacturer_number: MFR-12345
+                    device_type: lock
+                    battery_level: 95
+                    battery_updated_at: '2026-07-27T10:00:00Z'
+                    access_device_type: box
+                  summary: Устройство доступа бокса
+                УстройствоДоступаФилиала:
+                  value:
+                    id: 2
+                    box: null
+                    filial:
+                      id: 1
+                      name: Филиал в центре
+                    access_device_id: ACCESS-DEVICE-002
+                    manufacturer_number: MFR-12346
+                    device_type: door
+                    battery_level: 80
+                    battery_updated_at: '2026-07-27T10:00:00Z'
+                    access_device_type: filial
+                  summary: Устройство доступа филиала
+                НепривязанноеУстройствоДоступа:
+                  value:
+                    id: 3
+                    box: null
+                    filial: null
+                    access_device_id: ACCESS-DEVICE-003
+                    manufacturer_number: MFR-12347
+                    device_type: gate
+                    battery_level: null
+                    battery_updated_at: null
+                    access_device_type: unassigned
+                  summary: Непривязанное устройство доступа
+          description: ''
+    patch:
+      operationId: admin_access_devices_partial_update
+      description: Изменяет только переданные поля устройства доступа. К боксу можно
+        привязать только один замок, а к филиалу — только двери и ворота.
+      summary: Частично обновить устройство доступа
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Access devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccessDeviceUpdate'
+            examples:
+              ОбновитьЗарядБатареи:
+                value:
+                  battery_level: 85
+                  battery_updated_at: '2026-07-27T12:00:00Z'
+                summary: Обновить заряд батареи
+              ПривязатьКБоксу:
+                value:
+                  box: 10
+                  filial: null
+                  device_type: lock
+                summary: Привязать к боксу
+              ОтвязатьОтБокса:
+                value:
+                  box: null
+                summary: Отвязать от бокса
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccessDeviceUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccessDeviceUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDeviceRead'
+          description: ''
+    delete:
+      operationId: admin_access_devices_destroy
+      description: Физически удаляет устройство доступа из базы данных.
+      summary: Удалить устройство доступа
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Access devices
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/access-logs/:
+    get:
+      operationId: admin_access_logs_list
+      description: Возвращает историю доступа пользователей к боксам и филиалам. Логи
+        отсортированы от новых к старым.
+      summary: Получить список логов доступа
+      parameters:
+      - in: query
+        name: box_id
+        schema:
+          type: integer
+        description: Идентификатор бокса.
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          format: date
+        description: Конец периода, включительно, в формате YYYY-MM-DD.
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала. Возвращает только логи, напрямую привязанные
+          к филиалу.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          format: date
+        description: Начало периода, включительно, в формате YYYY-MM-DD.
+      - in: query
+        name: user_id
+        schema:
+          type: integer
+        description: Идентификатор пользователя.
+      tags:
+      - Access Logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAccessLogReadList'
+              examples:
+                СписокЛоговДоступа:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 25
+                      target_type: box
+                      box:
+                        id: 10
+                        number: '101'
+                        name: Бокс 101
+                        building: А
+                        device_type: access_device
+                      filial: null
+                      user:
+                        id: 12
+                        email: ivan@example.com
+                        phone: '79990000000'
+                        display_name: Иванов Иван Иванович
+                      accessed_at: '2026-07-27T12:30:00Z'
+                  summary: Список логов доступа
+          description: ''
+  /api/v1/admin/access-logs/{id}/:
+    get:
+      operationId: admin_access_logs_retrieve
+      description: Возвращает одну запись истории доступа к конкретному боксу или
+        филиалу.
+      summary: Получить лог доступа
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Access Logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessLogRead'
+              examples:
+                ЛогДоступаФизлица:
+                  value:
+                    id: 25
+                    target_type: box
+                    box:
+                      id: 10
+                      number: '101'
+                      name: Бокс 101
+                      building: А
+                      device_type: access_device
+                    filial: null
+                    user:
+                      id: 12
+                      email: ivan@example.com
+                      phone: '79990000000'
+                      display_name: Иванов Иван Иванович
+                    accessed_at: '2026-07-27T12:30:00Z'
+                  summary: Лог доступа физлица
+                ЛогДоступаКФилиалу:
+                  value:
+                    id: 24
+                    target_type: filial
+                    box: null
+                    filial:
+                      id: 2
+                      name: Северный филиал
+                    user:
+                      id: 13
+                      email: company@example.com
+                      phone: '79991112233'
+                      display_name: ООО «ААА»
+                    accessed_at: '2026-07-27T12:15:00Z'
+                  summary: Лог доступа к филиалу
+          description: ''
+  /api/v1/admin/box-indexations/:
+    get:
+      operationId: admin_box_indexations_list
+      description: Возвращает краткий список индексаций боксов.
+      summary: Получить список индексаций
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      tags:
+      - Indexations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBoxIndexationListList'
+              examples:
+                СписокИндексаций:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      box:
+                        id: 10
+                        access_device_id: BOX-001
+                        filial:
+                          id: 1
+                          name: Филиал в центре
+                          location: Центральный район
+                        name: Бокс 101
+                        number: '101'
+                        floor: 1
+                        building: А
+                        length: '2.0'
+                        width: '1.5'
+                        height: '2.5'
+                        area: '3.0'
+                        volume: '7.5'
+                        monthly_price: '5000.00'
+                        is_locker: false
+                        device_type: access_device
+                        special_price: false
+                        status: rented
+                        is_occupied: true
+                        ofert:
+                          id: 20
+                          number: OF-000123
+                          start_date: '2026-07-01T10:00:00Z'
+                          end_date: null
+                          price: '5000.00'
+                          next_charge_date: '2026-08-01'
+                          user:
+                            id: 12
+                            display_name: Иванов Иван Иванович
+                            phone: '+79990000000'
+                            balance: '1500.00'
+                      indexation_date: '2026-08-01'
+                      percentage: '10.0'
+                  summary: Список индексаций
+          description: ''
+    post:
+      operationId: admin_box_indexations_create
+      description: Создаёт запланированную индексацию бокса.
+      summary: Создать индексацию
+      tags:
+      - Indexations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoxIndexationCreate'
+            examples:
+              ЗапланироватьИндексацию:
+                value:
+                  box: 10
+                  indexation_date: '2026-08-01'
+                  percentage: '10.0'
+                  is_applied: false
+                summary: Запланировать индексацию
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BoxIndexationCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BoxIndexationCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxIndexationRead'
+          description: ''
+  /api/v1/admin/box-indexations/{id}/:
+    get:
+      operationId: admin_box_indexations_retrieve
+      description: Возвращает подробную информацию об индексации.
+      summary: Получить индексацию
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Indexations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxIndexationRead'
+              examples:
+                ЗапланированнаяИндексация:
+                  value:
+                    id: 1
+                    box:
+                      id: 10
+                      access_device_id: BOX-001
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                        location: Центральный район
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      length: '2.0'
+                      width: '1.5'
+                      height: '2.5'
+                      area: '3.0'
+                      volume: '7.5'
+                      monthly_price: '5000.00'
+                      is_locker: false
+                      device_type: access_device
+                      special_price: false
+                      status: rented
+                      is_occupied: true
+                      ofert:
+                        id: 20
+                        number: OF-000123
+                        start_date: '2026-07-01T10:00:00Z'
+                        end_date: null
+                        price: '5000.00'
+                        next_charge_date: '2026-08-01'
+                        user:
+                          id: 12
+                          display_name: Иванов Иван Иванович
+                          phone: '+79990000000'
+                          balance: '1500.00'
+                    indexation_date: '2026-08-01'
+                    percentage: '10.0'
+                    is_applied: false
+                  summary: Запланированная индексация
+          description: ''
+    patch:
+      operationId: admin_box_indexations_partial_update
+      description: Изменяет только переданные поля индексации.
+      summary: Частично обновить индексацию
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Indexations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxIndexationUpdate'
+            examples:
+              ИзменитьПроцентИндексации:
+                value:
+                  percentage: '12.5'
+                summary: Изменить процент индексации
+              ОтметитьИндексациюВыполненной:
+                value:
+                  is_applied: true
+                summary: Отметить индексацию выполненной
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxIndexationUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxIndexationUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxIndexationRead'
+          description: ''
+    delete:
+      operationId: admin_box_indexations_destroy
+      description: Физически удаляет запись индексации.
+      summary: Удалить индексацию
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Indexations
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/boxes/:
+    get:
+      operationId: admin_boxes_list
+      description: 'Возвращает боксы со связанными данными: филиалом, активной офертой,
+        индексациями и устройством доступа.'
+      summary: Получить список боксов
+      parameters:
+      - in: query
+        name: end_area
+        schema:
+          type: number
+        description: Максимальная площадь, включительно.
+      - in: query
+        name: end_price
+        schema:
+          type: number
+        description: Максимальная месячная цена, включительно.
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала.
+      - in: query
+        name: floor
+        schema:
+          type: integer
+        description: Этаж.
+      - in: query
+        name: is_locker
+        schema:
+          type: boolean
+        description: Признак локера.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      - in: query
+        name: start_area
+        schema:
+          type: number
+        description: Минимальная площадь, включительно.
+      - in: query
+        name: start_price
+        schema:
+          type: number
+        description: Минимальная месячная цена, включительно.
+      - in: query
+        name: statuses
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - available
+            - blocked
+            - exit
+            - guest_visit
+            - overdue
+            - rented
+            - reserved
+            - unavailable
+        description: Статусы боксов. Можно передать параметр несколько раз или перечислить
+          значения через запятую.
+      tags:
+      - Boxes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBoxListList'
+              examples:
+                СписокБоксов:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      length: '2.0'
+                      width: '1.5'
+                      height: '2.5'
+                      area: '3.0'
+                      volume: '7.5'
+                      monthly_price: '5000.00'
+                      is_locker: false
+                      device_type: door
+                      special_price: false
+                      status: rented
+                      is_occupied: true
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                        location: Центральный район
+                      active_ofert:
+                        id: 20
+                        number: OF-000123
+                        start_date: '2026-07-01T10:00:00Z'
+                        end_date: null
+                        price: '5000.00'
+                        usage_type: rent
+                        next_charge_date: '2026-08-01'
+                        user:
+                          id: 12
+                          display_name: Иванов Иван Иванович
+                          phone: '79990000000'
+                          balance: '1500.00'
+                      indexations:
+                      - id: 4
+                        indexation_date: '2026-09-01'
+                        percentage: '7.5'
+                        is_applied: false
+                      access_device:
+                        id: 7
+                        box: 10
+                        filial: null
+                        access_device_id: ACCESS-DEVICE-001
+                        manufacturer_number: MFR-12345
+                        device_type: lock
+                        battery_level: 95
+                        battery_updated_at: '2026-07-27T10:00:00Z'
+                        access_device_type: box
+                  summary: Список боксов
+          description: ''
+  /api/v1/admin/boxes/{id}/:
+    get:
+      operationId: admin_boxes_retrieve
+      description: Возвращает подробную информацию о боксе.
+      summary: Получить бокс
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Boxes
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxRead'
+              examples:
+                СвободныйБокс:
+                  value:
+                    id: 10
+                    access_device_id: BOX-001
+                    filial:
+                      id: 1
+                      name: Филиал в центре
+                    name: Бокс 101
+                    number: '101'
+                    floor: 1
+                    building: А
+                    length: '2.0'
+                    width: '1.5'
+                    height: '2.5'
+                    area: '3.0'
+                    volume: '7.5'
+                    monthly_price: '5000.00'
+                    is_locker: false
+                    device_type: access_device
+                    special_price: false
+                    status: available
+                    is_occupied: false
+                  summary: Свободный бокс
+                АрендованныйБокс:
+                  value:
+                    id: 11
+                    access_device_id: BOX-002
+                    filial:
+                      id: 1
+                      name: Филиал в центре
+                    name: Локер 102
+                    number: '102'
+                    floor: 1
+                    building: Б
+                    length: '0.5'
+                    width: '0.5'
+                    height: '0.5'
+                    area: '0.3'
+                    volume: '0.1'
+                    monthly_price: '1000.00'
+                    is_locker: true
+                    device_type: access_device
+                    special_price: true
+                    status: rented
+                    is_occupied: true
+                  summary: Арендованный бокс
+          description: ''
+    patch:
+      operationId: admin_boxes_partial_update
+      description: Изменяет только переданные поля бокса. Площадь, объём и признак
+        занятости не изменяются напрямую через API.
+      summary: Частично обновить бокс
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Boxes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxUpdate'
+            examples:
+              ИзменитьСтатус:
+                value:
+                  status: blocked
+                summary: Изменить статус
+              ИзменитьЦену:
+                value:
+                  monthly_price: '5500.00'
+                  special_price: true
+                summary: Изменить цену
+              ПеренестиВДругойФилиал:
+                value:
+                  filial: 2
+                  floor: 2
+                  building: Б
+                  number: '201'
+                summary: Перенести в другой филиал
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBoxUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxRead'
+          description: ''
+  /api/v1/admin/filials/:
+    get:
+      operationId: admin_filials_list
+      description: Возвращает список всех филиалов.
+      summary: Получить список филиалов
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      tags:
+      - Filials
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFilialReadList'
+              examples:
+                СписокФилиалов:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      name: Филиал в центре
+                      address: г. Москва, ул. Примерная, д. 10
+                      location: Центральный район
+                      latitude: '55.755826'
+                      longitude: '37.617300'
+                      floors_count: 3
+                  summary: Список филиалов
+          description: ''
+  /api/v1/admin/filials/{id}/:
+    get:
+      operationId: admin_filials_retrieve
+      description: Возвращает подробную информацию о филиале.
+      summary: Получить филиал
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Filials
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilialRead'
+              examples:
+                Филиал:
+                  value:
+                    id: 1
+                    name: Филиал в центре
+                    address: г. Москва, ул. Примерная, д. 10
+                    location: Центральный район
+                    latitude: '55.755826'
+                    longitude: '37.617300'
+                    floors_count: 3
+          description: ''
+    patch:
+      operationId: admin_filials_partial_update
+      description: 'Изменяет только переданные поля филиала. '
+      summary: Частично обновить филиал
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Filials
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFilialUpdate'
+            examples:
+              ИзменитьКоличествоЭтажей:
+                value:
+                  floors_count: 4
+                summary: Изменить количество этажей
+              ИзменитьАдресИКоординаты:
+                value:
+                  address: г. Москва, ул. Новая, д. 15
+                  latitude: '55.760000'
+                  longitude: '37.620000'
+                summary: Изменить адрес и координаты
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFilialUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFilialUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilialRead'
+          description: ''
+  /api/v1/admin/oferts/:
+    get:
+      operationId: admin_oferts_list
+      description: Возвращает список оферт и гостевых визитов.
+      summary: Получить список оферт
+      parameters:
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала бокса.
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: Признак активности оферты на текущую дату.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      - in: query
+        name: user_id
+        schema:
+          type: integer
+        description: Идентификатор пользователя оферты.
+      - in: query
+        name: user_type
+        schema:
+          type: string
+          enum:
+          - individual
+          - legal_entity
+        description: Тип пользователя оферты.
+      tags:
+      - Oferts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOfertListList'
+              examples:
+                СписокОферт:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      user:
+                        id: 12
+                        email: ivan@example.com
+                        display_name: Иванов Иван Иванович
+                      box:
+                        id: 10
+                        access_device_id: BOX-001
+                        name: Бокс 101
+                        number: '101'
+                        floor: 1
+                        building: А
+                        filial:
+                          id: 1
+                          name: Филиал в центре
+                      usage_type: rent
+                      number: OF-000123
+                      start_date: '2026-07-01T10:00:00Z'
+                      end_date: null
+                      next_charge_date: '2026-08-01'
+                      price: '5000.00'
+                      is_active: true
+                  summary: Список оферт
+          description: ''
+    post:
+      operationId: admin_oferts_create
+      description: Создаёт оферту или гостевой визит. Поле created_by автоматически
+        заполняется текущим авторизованным пользователем.
+      summary: Создать оферту
+      tags:
+      - Oferts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfertCreate'
+            examples:
+              СоздатьОферту:
+                value:
+                  user: 12
+                  box: 10
+                  usage_type: rent
+                  number: OF-000123
+                  start_date: '2026-07-27T10:00:00Z'
+                  end_date: '2026-08-27T10:00:00Z'
+                  next_charge_date: '2026-08-27'
+                  price: '5000.00'
+                  deposit: '3000.00'
+                  refund_amount: null
+                summary: Создать оферту
+              СоздатьГостевойВизит:
+                value:
+                  user: 12
+                  box: 10
+                  usage_type: guest_visit
+                  number: ''
+                  start_date: '2026-07-27T10:00:00Z'
+                  end_date: '2026-07-27T18:00:00Z'
+                  next_charge_date: null
+                  price: null
+                  deposit: null
+                  refund_amount: null
+                summary: Создать гостевой визит
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OfertCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OfertCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfertRead'
+          description: ''
+  /api/v1/admin/oferts/{id}/:
+    get:
+      operationId: admin_oferts_retrieve
+      description: Возвращает подробную информацию об оферте или гостевом визите.
+      summary: Получить оферту
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Oferts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfertRead'
+              examples:
+                АктивнаяАренда:
+                  value:
+                    id: 1
+                    user:
+                      id: 12
+                      email: ivan@example.com
+                      display_name: Иванов Иван Иванович
+                    created_by:
+                      id: 1
+                      email: admin@example.com
+                      display_name: Администратор
+                    box:
+                      id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                    usage_type: rent
+                    number: OF-000123
+                    start_date: '2026-07-01T10:00:00Z'
+                    end_date: null
+                    next_charge_date: '2026-08-01'
+                    price: '5000.00'
+                    deposit: '3000.00'
+                    refund_amount: null
+                    payments:
+                    - id: 15
+                      number: PAY-000123
+                      created_at: '2026-07-01T10:05:00Z'
+                      amount: '5000.00'
+                      is_successful: true
+                      payment_type: rent
+                      payment_method: acquiring
+                      bank_id: payment_123456
+                      bank_status: succeeded
+                      employee: 1
+                    is_active: true
+                    is_ofert: true
+                    is_guest_visit: false
+                  summary: Активная аренда
+                ГостевойВизит:
+                  value:
+                    id: 2
+                    user:
+                      id: 12
+                      email: ivan@example.com
+                      display_name: Иванов Иван Иванович
+                    created_by:
+                      id: 1
+                      email: admin@example.com
+                      display_name: Администратор
+                    box:
+                      id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                    usage_type: guest_visit
+                    number: ''
+                    start_date: '2026-07-27T10:00:00Z'
+                    end_date: '2026-07-27T18:00:00Z'
+                    next_charge_date: null
+                    price: null
+                    deposit: null
+                    refund_amount: null
+                    payments: []
+                    is_active: true
+                    is_ofert: false
+                    is_guest_visit: true
+                  summary: Гостевой визит
+          description: ''
+    patch:
+      operationId: admin_oferts_partial_update
+      description: Изменяет только переданные поля оферты или гостевого визита.
+      summary: Частично обновить оферту
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Oferts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOfertUpdate'
+            examples:
+              ИзменитьДатуСледующегоСписания:
+                value:
+                  next_charge_date: '2026-09-01'
+                summary: Изменить дату следующего списания
+              ЗавершитьАренду:
+                value:
+                  end_date: '2026-07-31T18:00:00Z'
+                  refund_amount: '1500.00'
+                summary: Завершить аренду
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOfertUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOfertUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfertRead'
+          description: ''
+  /api/v1/admin/payments/:
+    get:
+      operationId: admin_payments_list
+      description: Возвращает полный список платежей.
+      summary: Получить список платежей
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          format: date
+        description: Конец периода платежей, включительно, в формате YYYY-MM-DD.
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала. Фильтрация выполняется через боксы и связанные
+          с ними оферты.
+      - in: query
+        name: ofert_id
+        schema:
+          type: integer
+        description: Идентификатор оферты.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      - in: query
+        name: payment_method
+        schema:
+          type: string
+          enum:
+          - acquiring
+          - bank_transfer
+        description: Способ платежа.
+      - in: query
+        name: payment_type
+        schema:
+          type: string
+          enum:
+          - deposit
+          - refund
+          - rent
+        description: Тип платежа.
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          format: date
+        description: Начало периода платежей, включительно, в формате YYYY-MM-DD.
+      - in: query
+        name: user_id
+        schema:
+          type: integer
+        description: Идентификатор пользователя оферты.
+      - in: query
+        name: user_type
+        schema:
+          type: string
+          enum:
+          - individual
+          - legal_entity
+        description: Тип пользователя оферты.
+      tags:
+      - Payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentListList'
+              examples:
+                СписокПлатежей:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      number: PAY-000123
+                      ofert:
+                        id: 1
+                        name: OF-000123
+                        start_date: '2026-07-01T10:00:00Z'
+                        end_date: null
+                        price: '5000.00'
+                        usage_type: rent
+                        next_charge_date: '2026-08-01'
+                        user:
+                          id: 12
+                          display_name: Иванов Иван Иванович
+                          phone: '+79990000000'
+                          balance: '1500.00'
+                      created_at: '2026-07-01T10:05:00Z'
+                      amount: '5000.00'
+                      is_successful: true
+                      payment_type: rent
+                      payment_method: acquiring
+                      bank_id: payment_123456
+                      bank_status: succeeded
+                      employee:
+                        id: 1
+                        display_name: Администратор
+                  summary: Список платежей
+          description: ''
+    post:
+      operationId: admin_payments_create
+      description: Создаёт платёж. Сотрудник, создавший запись, автоматически определяется
+        из request.user.
+      summary: Создать платёж
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+            examples:
+              ПлатёжЗаАренду:
+                value:
+                  number: PAY-000123
+                  ofert: 1
+                  amount: '5000.00'
+                  is_successful: true
+                  payment_type: rent
+                  payment_method: acquiring
+                  bank_id: payment_123456
+                  bank_status: succeeded
+                summary: Платёж за аренду
+              ВозвратДепозита:
+                value:
+                  number: PAY-000124
+                  amount: '3000.00'
+                  is_successful: true
+                  payment_type: refund
+                  payment_method: bank_transfer
+                  bank_id: ''
+                  bank_status: ''
+                summary: Возврат депозита
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PaymentCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRead'
+          description: ''
+  /api/v1/admin/payments/{id}/:
+    get:
+      operationId: admin_payments_retrieve
+      description: Возвращает подробную информацию о платеже.
+      summary: Получить платёж
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRead'
+              examples:
+                УспешныйПлатёж:
+                  value:
+                    id: 1
+                    number: PAY-000123
+                    ofert:
+                      id: 1
+                      name: OF-000123
+                      start_date: '2026-07-01T10:00:00Z'
+                      end_date: null
+                      price: '5000.00'
+                      usage_type: rent
+                      next_charge_date: '2026-08-01'
+                      user:
+                        id: 12
+                        display_name: Иванов Иван Иванович
+                        phone: '+79990000000'
+                        balance: '1500.00'
+                    created_at: '2026-07-27T12:30:00Z'
+                    amount: '5000.00'
+                    is_successful: true
+                    payment_type: rent
+                    payment_method: acquiring
+                    bank_id: payment_123456
+                    bank_status: succeeded
+                    employee:
+                      id: 1
+                      display_name: Администратор
+                  summary: Успешный платёж
+          description: ''
+    patch:
+      operationId: admin_payments_partial_update
+      description: Изменяет только переданные поля платежа. Автор создания и дата
+        создания не изменяются.
+      summary: Частично обновить платёж
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentUpdate'
+            examples:
+              ОбновитьСтатусБанка:
+                value:
+                  is_successful: true
+                  bank_status: succeeded
+                summary: Обновить статус банка
+              ИсправитьСуммуПлатежа:
+                value:
+                  amount: '5500.00'
+                summary: Исправить сумму платежа
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRead'
+          description: ''
+    delete:
+      operationId: admin_payments_destroy
+      description: Физически удаляет запись платежа из базы данных.
+      summary: Удалить платёж
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/tariffs/:
+    get:
+      operationId: admin_tariffs_list
+      description: Возвращает краткий список тарифов.
+      summary: Получить список тарифов
+      parameters:
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      tags:
+      - Tariffs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTariffListList'
+              examples:
+                СписокТарифов:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                      is_locker: false
+                      area: '3.50'
+                      monthly_price: '5000.00'
+                  summary: Список тарифов
+          description: ''
+    post:
+      operationId: admin_tariffs_create
+      description: Создаёт тариф для филиала.
+      summary: Создать тариф
+      tags:
+      - Tariffs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TariffCreate'
+            examples:
+              ТарифДляБокса:
+                value:
+                  filial: 1
+                  is_locker: false
+                  area: '3.50'
+                  monthly_price: '5000.00'
+                summary: Тариф для бокса
+              ТарифДляЛокера:
+                value:
+                  filial: 1
+                  is_locker: true
+                  area: '0.50'
+                  monthly_price: '1000.00'
+                summary: Тариф для локера
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TariffCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TariffCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TariffRead'
+          description: ''
+  /api/v1/admin/tariffs/{id}/:
+    get:
+      operationId: admin_tariffs_retrieve
+      description: Возвращает подробную информацию о тарифе.
+      summary: Получить тариф
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Tariffs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TariffRead'
+              examples:
+                ТарифДляБокса:
+                  value:
+                    id: 1
+                    filial:
+                      id: 1
+                      name: Филиал в центре
+                    is_locker: false
+                    area: '3.50'
+                    monthly_price: '5000.00'
+                  summary: Тариф для бокса
+          description: ''
+    patch:
+      operationId: admin_tariffs_partial_update
+      description: Изменяет только переданные поля тарифа.
+      summary: Частично обновить тариф
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Tariffs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTariffUpdate'
+            examples:
+              ИзменитьЦенуАренды:
+                value:
+                  monthly_price: '5500.00'
+                summary: Изменить цену аренды
+              ИзменитьПлощадь:
+                value:
+                  area: '4.00'
+                summary: Изменить площадь
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTariffUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTariffUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TariffRead'
+          description: ''
+    delete:
+      operationId: admin_tariffs_destroy
+      description: Физически удаляет тариф из базы данных.
+      summary: Удалить тариф
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Tariffs
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/users/:
+    get:
+      operationId: admin_users_list
+      description: Возвращает всех пользователей вместе с профилем. Структура поля
+        profile зависит от client_type.
+      summary: Получить список пользователей
+      parameters:
+      - in: query
+        name: filial_id
+        schema:
+          type: integer
+        description: Идентификатор филиала. Возвращает пользователей оферт, связанных
+          с боксами этого филиала.
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+        description: Признак активности учётной записи.
+      - in: query
+        name: is_verified
+        schema:
+          type: boolean
+        description: Признак подтверждённого профиля физического лица.
+      - name: page
+        required: false
+        in: query
+        description: Номер страницы в выдаче.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Количество элементов на странице. Максимум — 100.
+        schema:
+          type: integer
+      - in: query
+        name: user_type
+        schema:
+          type: string
+          enum:
+          - individual
+          - legal_entity
+        description: Тип пользователя.
+      tags:
+      - Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserReadList'
+              examples:
+                СписокПользователей:
+                  value:
+                    count: 123
+                    total_pages: 14
+                    current_page: 1
+                    page_size: 9
+                    items_on_page: 9
+                    next: http://api.example.org/items/?page=2
+                    previous: null
+                    results:
+                    - id: 1
+                      email: ivan@example.com
+                      phone: '79990000000'
+                      client_type: individual
+                      balance: '0.00'
+                      is_active: true
+                      is_staff: false
+                      date_joined: '2026-07-27T10:00:00Z'
+                      boxes:
+                      - id: 10
+                        number: '101'
+                      oferts:
+                      - id: 20
+                        number: OF-000123
+                      profile:
+                        last_name: Иванов
+                        first_name: Иван
+                        patronymic: Иванович
+                        birth_date: '1995-05-10'
+                        passport_series_number: ''
+                        passport_issued_date: null
+                        passport_department_code: ''
+                        passport_issued_by: ''
+                        verification_status: not_verified
+                  summary: Список пользователей
+          description: ''
+    post:
+      operationId: admin_users_create
+      description: Создаёт пользователя. На текущем этапе обязательны только номер
+        телефона и пароль.
+      summary: Создать пользователя
+      tags:
+      - Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+            examples:
+              СозданиеПользователя:
+                value:
+                  phone: '79990000001'
+                  password: StrongPassword123!
+                summary: Создание пользователя
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRead'
+              examples:
+                СозданныйПользователь:
+                  value:
+                    id: 3
+                    email: null
+                    phone: '79990000001'
+                    client_type: null
+                    balance: '0.00'
+                    is_active: true
+                    is_staff: false
+                    date_joined: '2026-07-27T12:00:00Z'
+                    boxes: []
+                    oferts: []
+                    profile: null
+                  summary: Созданный пользователь
+          description: ''
+  /api/v1/admin/users/{id}/:
+    get:
+      operationId: admin_users_retrieve
+      description: Возвращает подробную информацию о пользователе. Поле profile содержит
+        профиль физлица, юрлица или null.
+      summary: Получить пользователя
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetail'
+              examples:
+                Пользователь-физлицо:
+                  value:
+                    id: 1
+                    email: ivan@example.com
+                    phone: '79990000000'
+                    client_type: individual
+                    balance: '0.00'
+                    is_active: true
+                    is_staff: false
+                    date_joined: '2026-07-27T10:00:00Z'
+                    boxes:
+                    - id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      length: '2.0'
+                      width: '1.5'
+                      height: '2.5'
+                      area: '3.0'
+                      volume: '7.5'
+                      monthly_price: '5000.00'
+                      is_locker: false
+                      device_type: access_device
+                      special_price: false
+                      status: rented
+                      is_occupied: true
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                        location: Центральный район
+                    oferts:
+                    - id: 20
+                      number: OF-000123
+                      start_date: '2026-07-01T10:00:00Z'
+                      end_date: null
+                      price: '5000.00'
+                      next_charge_date: '2026-08-01'
+                    profile:
+                      last_name: Иванов
+                      first_name: Иван
+                      patronymic: Иванович
+                      birth_date: '1995-05-10'
+                      passport_series_number: 1234 567890
+                      passport_issued_date: '2015-06-20'
+                      passport_department_code: 770-001
+                      passport_issued_by: ОУФМС России
+                      verification_status: verified
+                Пользователь-юрлицо:
+                  value:
+                    id: 2
+                    email: company@example.com
+                    phone: '79991112233'
+                    client_type: legal_entity
+                    balance: '15000.00'
+                    is_active: true
+                    is_staff: false
+                    date_joined: '2026-07-27T11:00:00Z'
+                    boxes:
+                    - id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      length: '2.0'
+                      width: '1.5'
+                      height: '2.5'
+                      area: '3.0'
+                      volume: '7.5'
+                      monthly_price: '5000.00'
+                      is_locker: false
+                      device_type: access_device
+                      special_price: false
+                      status: rented
+                      is_occupied: true
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                        location: Центральный район
+                    oferts:
+                    - id: 20
+                      number: OF-000123
+                      start_date: '2026-07-01T10:00:00Z'
+                      end_date: null
+                      price: '5000.00'
+                      next_charge_date: '2026-08-01'
+                    profile:
+                      organization_name: ООО «Май Гад»
+                      inn: '1234567890'
+                      kpp: '123456789'
+                      settlement_account: '40702810000000000000'
+                      bank_name: Т-Банк
+                      bank_bic: 044525974
+                      correspondent_account: ''
+                ПользовательБезПрофиля:
+                  value:
+                    id: 3
+                    email: new@example.com
+                    phone: null
+                    client_type: null
+                    balance: '0.00'
+                    is_active: true
+                    is_staff: false
+                    date_joined: '2026-07-27T12:00:00Z'
+                    boxes:
+                    - id: 10
+                      access_device_id: BOX-001
+                      name: Бокс 101
+                      number: '101'
+                      floor: 1
+                      building: А
+                      length: '2.0'
+                      width: '1.5'
+                      height: '2.5'
+                      area: '3.0'
+                      volume: '7.5'
+                      monthly_price: '5000.00'
+                      is_locker: false
+                      device_type: access_device
+                      special_price: false
+                      status: rented
+                      is_occupied: true
+                      filial:
+                        id: 1
+                        name: Филиал в центре
+                        location: Центральный район
+                    oferts:
+                    - id: 20
+                      number: OF-000123
+                      start_date: '2026-07-01T10:00:00Z'
+                      end_date: null
+                      price: '5000.00'
+                      next_charge_date: '2026-08-01'
+                    profile: null
+                  summary: Пользователь без профиля
+          description: ''
+    put:
+      operationId: admin_users_update
+      description: Полностью обновляет доступные поля пользователя. Для частичного
+        изменения предпочтительнее PATCH.
+      summary: Полностью обновить пользователя
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+            examples:
+              ОбновлениеОбщихДанных:
+                value:
+                  email: new@example.com
+                  phone: '79991112233'
+                  is_active: true
+                summary: Обновление общих данных
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRead'
+          description: ''
+    patch:
+      operationId: admin_users_partial_update
+      description: Изменяет только переданные поля. При смене client_type старый профиль
+        удаляется, а новый создаётся из поля profile.
+      summary: Частично обновить пользователя
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdate'
+            examples:
+              ВсеПоляФизлица:
+                value:
+                  email: ivan@example.com
+                  phone: '79991112233'
+                  is_active: true
+                  client_type: individual
+                  profile:
+                    last_name: Иванов
+                    first_name: Пётр
+                    patronymic: Петрович
+                    birth_date: '1995-05-10'
+                    passport_series_number: 1234 567890
+                    passport_issued_date: '2015-06-20'
+                    passport_department_code: 770-001
+                    passport_issued_by: ОУФМС России
+                    verification_status: verified
+                summary: Все поля физлица
+              ВсеПоляЮрлица:
+                value:
+                  email: company@example.com
+                  phone: '79990000000'
+                  is_active: true
+                  client_type: legal_entity
+                  profile:
+                    organization_name: ООО «Нли Ю»
+                    inn: '9876543210'
+                    kpp: '123456789'
+                    settlement_account: '40702810000000000000'
+                    bank_name: Т-Банк
+                    bank_bic: 044525974
+                    correspondent_account: '30101810145250000974'
+                summary: Все поля юрлица
+              СменитьФизлицоНаЮрлицо:
+                value:
+                  client_type: legal_entity
+                  profile:
+                    organization_name: ООО «Повезло-Повезло»
+                    inn: '1234567890'
+                    kpp: '123456789'
+                summary: Сменить физлицо на юрлицо
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRead'
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      tags:
+      - health
+      responses:
+        '200':
+          description: No response body
+  /api/v1/token/:
+    post:
+      operationId: token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/v1/token/refresh/:
+    post:
+      operationId: token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/token/verify/:
+    post:
+      operationId: token_verify_create
+      description: |-
+        Takes a token and indicates if it is valid.  This view provides no
+        information about a token's fitness for a particular use.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenVerify'
+          description: ''
+components:
+  schemas:
+    AccessDeviceBox:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+      required:
+      - name
+    AccessDeviceCreate:
+      type: object
+      properties:
+        box:
+          type: integer
+          nullable: true
+        filial:
+          type: integer
+          nullable: true
+        access_device_id:
+          type: string
+          title: Сквозной номер
+          maxLength: 100
+        manufacturer_number:
+          type: string
+          title: Технический номер производителя
+          maxLength: 255
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeB25Enum'
+          title: Тип устройства
+        battery_level:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          title: Уровень заряда, %
+        battery_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата и время обновления заряда
+      required:
+      - access_device_id
+      - manufacturer_number
+    AccessDeviceFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+      required:
+      - name
+    AccessDeviceList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        manufacturer_number:
+          type: string
+          title: Технический номер производителя
+          maxLength: 255
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeB25Enum'
+          title: Тип устройства
+        battery_level:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          title: Уровень заряда, %
+        battery_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата и время обновления заряда
+        access_device_type:
+          allOf:
+          - $ref: '#/components/schemas/AccessDeviceTypeEnum'
+          readOnly: true
+      required:
+      - manufacturer_number
+    AccessDeviceRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/AccessDeviceBox'
+          readOnly: true
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/AccessDeviceFilial'
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной номер
+          maxLength: 100
+        manufacturer_number:
+          type: string
+          title: Технический номер производителя
+          maxLength: 255
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeB25Enum'
+          title: Тип устройства
+        battery_level:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          title: Уровень заряда, %
+        battery_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата и время обновления заряда
+        access_device_type:
+          type: string
+          readOnly: true
+      required:
+      - access_device_id
+      - manufacturer_number
+    AccessDeviceTypeEnum:
+      enum:
+      - box
+      - filial
+      - unassigned
+      type: string
+      description: |-
+        * `box` - Бокс
+        * `filial` - Филиал
+        * `unassigned` - Не привязан
+    AccessLogBox:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          title: Тип устройства
+      required:
+      - name
+      - number
+    AccessLogFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+      required:
+      - name
+    AccessLogRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/TargetTypeEnum'
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/AccessLogBox'
+          readOnly: true
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/AccessLogFilial'
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/AccessLogUser'
+          readOnly: true
+        accessed_at:
+          type: string
+          format: date-time
+          title: Дата и время доступа
+    AccessLogUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - phone
+    BlankEnum:
+      enum:
+      - ''
+    BoxAccessDevice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        box:
+          type: integer
+          nullable: true
+          title: Бокс
+        filial:
+          type: integer
+          nullable: true
+          title: Филиал
+        access_device_id:
+          type: string
+          title: Сквозной номер
+          maxLength: 100
+        manufacturer_number:
+          type: string
+          title: Технический номер производителя
+          maxLength: 255
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeB25Enum'
+          title: Тип устройства
+        battery_level:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          title: Уровень заряда, %
+        battery_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата и время обновления заряда
+        access_device_type:
+          allOf:
+          - $ref: '#/components/schemas/AccessDeviceTypeEnum'
+          readOnly: true
+      required:
+      - access_device_id
+      - manufacturer_number
+    BoxActiveOfert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        usage_type:
+          allOf:
+          - $ref: '#/components/schemas/UsageTypeEnum'
+          title: Тип использования
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        user:
+          allOf:
+          - $ref: '#/components/schemas/BoxUsageUser'
+          readOnly: true
+      required:
+      - start_date
+      - usage_type
+    BoxFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+      required:
+      - name
+    BoxIndexation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        indexation_date:
+          type: string
+          format: date
+          title: Дата индексации
+        percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          title: Процент индексации
+        is_applied:
+          type: boolean
+          title: Индексация выполнена
+      required:
+      - indexation_date
+      - percentage
+    BoxIndexationBox:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/BoxIndexationFilial'
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          readOnly: true
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        is_occupied:
+          type: boolean
+          readOnly: true
+        ofert:
+          allOf:
+          - $ref: '#/components/schemas/BoxIndexationOfert'
+          nullable: true
+          readOnly: true
+      required:
+      - access_device_id
+      - area
+      - floor
+      - height
+      - length
+      - monthly_price
+      - name
+      - number
+      - volume
+      - width
+    BoxIndexationCreate:
+      type: object
+      properties:
+        box:
+          type: integer
+        indexation_date:
+          type: string
+          format: date
+          title: Дата индексации
+        percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          title: Процент индексации
+        is_applied:
+          type: boolean
+          title: Индексация выполнена
+      required:
+      - box
+      - indexation_date
+      - percentage
+    BoxIndexationFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        location:
+          type: string
+          title: Локация
+      required:
+      - location
+      - name
+    BoxIndexationList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/BoxIndexationBox'
+          readOnly: true
+        indexation_date:
+          type: string
+          format: date
+          title: Дата индексации
+        percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          title: Процент индексации
+      required:
+      - indexation_date
+      - percentage
+    BoxIndexationOfert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        user:
+          allOf:
+          - $ref: '#/components/schemas/BoxIndexationOfertUser'
+          readOnly: true
+      required:
+      - start_date
+    BoxIndexationOfertUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+      required:
+      - phone
+    BoxIndexationRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/BoxIndexationBox'
+          readOnly: true
+        indexation_date:
+          type: string
+          format: date
+          title: Дата индексации
+        percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          title: Процент индексации
+        is_applied:
+          type: boolean
+          title: Индексация выполнена
+      required:
+      - indexation_date
+      - percentage
+    BoxList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/BoxListFilial'
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          title: Тип устройства
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: Статус
+        is_occupied:
+          type: boolean
+          readOnly: true
+        active_ofert:
+          allOf:
+          - $ref: '#/components/schemas/BoxActiveOfert'
+          nullable: true
+          readOnly: true
+        indexations:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxIndexation'
+          readOnly: true
+        access_device:
+          allOf:
+          - $ref: '#/components/schemas/BoxAccessDevice'
+          readOnly: true
+          nullable: true
+      required:
+      - access_device_id
+      - area
+      - floor
+      - height
+      - length
+      - monthly_price
+      - name
+      - number
+      - volume
+      - width
+    BoxListFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        location:
+          type: string
+          title: Локация
+      required:
+      - location
+      - name
+    BoxRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/BoxFilial'
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          title: Тип устройства
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: Статус
+        is_occupied:
+          type: boolean
+          readOnly: true
+      required:
+      - access_device_id
+      - area
+      - floor
+      - height
+      - length
+      - monthly_price
+      - name
+      - number
+      - volume
+      - width
+    BoxUsageUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+      required:
+      - phone
+    ClientTypeEnum:
+      enum:
+      - individual
+      - legal_entity
+      type: string
+      description: |-
+        * `individual` - Физическое лицо
+        * `legal_entity` - Юридическое лицо
+    DeviceType91bEnum:
+      enum:
+      - access_device
+      - door
+      - gate
+      type: string
+      description: |-
+        * `access_device` - Устройство доступа
+        * `door` - Дверь
+        * `gate` - Ворота
+    DeviceTypeB25Enum:
+      enum:
+      - lock
+      - door
+      - gate
+      type: string
+      description: |-
+        * `lock` - Замок
+        * `door` - Дверь
+        * `gate` - Ворота
+    FilialRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        address:
+          type: string
+          title: Адрес
+        location:
+          type: string
+          title: Локация
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          title: Широта
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          title: Долгота
+        floors_count:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          title: Количество этажей
+      required:
+      - address
+      - floors_count
+      - latitude
+      - location
+      - longitude
+      - name
+    IndividualProfile:
+      type: object
+      properties:
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        patronymic:
+          type: string
+          title: Отчество
+          maxLength: 150
+        birth_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата рождения
+        passport_series_number:
+          type: string
+          title: Серия и номер паспорта
+          maxLength: 20
+        passport_issued_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата выдачи паспорта
+        passport_department_code:
+          type: string
+          title: Код подразделения
+          maxLength: 10
+        passport_issued_by:
+          type: string
+          title: Кем выдан паспорт
+          maxLength: 255
+        verification_status:
+          nullable: true
+          title: Статус подтверждения паспорта
+          oneOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - first_name
+      - last_name
+    LegalEntityProfile:
+      type: object
+      properties:
+        organization_name:
+          type: string
+          title: Название организации
+          maxLength: 255
+        inn:
+          type: string
+          title: ИНН
+          maxLength: 12
+        kpp:
+          type: string
+          title: КПП
+          maxLength: 9
+        settlement_account:
+          type: string
+          title: Расчётный счёт
+          maxLength: 20
+        bank_name:
+          type: string
+          title: Название банка
+          maxLength: 255
+        bank_bic:
+          type: string
+          title: БИК банка
+          maxLength: 9
+        correspondent_account:
+          type: string
+          title: Корреспондентский счёт
+          maxLength: 20
+    NullEnum:
+      enum:
+      - null
+    OfertBox:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/OfertFilial'
+          readOnly: true
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          readOnly: true
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        is_occupied:
+          type: boolean
+          readOnly: true
+      required:
+      - access_device_id
+      - area
+      - floor
+      - height
+      - length
+      - monthly_price
+      - name
+      - number
+      - volume
+      - width
+    OfertCreate:
+      type: object
+      properties:
+        user:
+          type: integer
+          title: Пользователь
+        box:
+          type: integer
+          title: Бокс
+        usage_type:
+          $ref: '#/components/schemas/UsageTypeEnum'
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        deposit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Уплаченный депозит
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Сумма к возврату
+      required:
+      - box
+      - start_date
+      - usage_type
+      - user
+    OfertFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        location:
+          type: string
+          title: Локация
+      required:
+      - location
+      - name
+    OfertList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/OfertUser'
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/OfertBox'
+          readOnly: true
+        usage_type:
+          allOf:
+          - $ref: '#/components/schemas/UsageTypeEnum'
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - start_date
+    OfertPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер платежа
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          title: Дата и время
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        is_successful:
+          type: boolean
+          title: Платёж успешен
+        payment_type:
+          allOf:
+          - $ref: '#/components/schemas/PaymentTypeEnum'
+          readOnly: true
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        bank_id:
+          type: string
+          title: Идентификатор банковского платежа
+          maxLength: 255
+        bank_status:
+          type: string
+          title: Статус банковского платежа
+          maxLength: 100
+        employee:
+          type: integer
+          title: Сотрудник, создавший платёж
+      required:
+      - amount
+      - employee
+      - number
+    OfertRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/OfertUser'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/OfertUser'
+          readOnly: true
+        box:
+          allOf:
+          - $ref: '#/components/schemas/OfertBox'
+          readOnly: true
+        usage_type:
+          allOf:
+          - $ref: '#/components/schemas/UsageTypeEnum'
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        deposit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Уплаченный депозит
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Сумма к возврату
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfertPayment'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        is_ofert:
+          type: boolean
+          readOnly: true
+        is_guest_visit:
+          type: boolean
+          readOnly: true
+      required:
+      - start_date
+    OfertUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+      required:
+      - phone
+    PaginatedAccessDeviceListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessDeviceList'
+    PaginatedAccessLogReadList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessLogRead'
+    PaginatedBoxIndexationListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxIndexationList'
+    PaginatedBoxListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxList'
+    PaginatedFilialReadList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilialRead'
+    PaginatedOfertListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfertList'
+    PaginatedPaymentListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentList'
+    PaginatedTariffListList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TariffList'
+    PaginatedUserReadList:
+      type: object
+      required:
+      - count
+      - total_pages
+      - current_page
+      - page_size
+      - items_on_page
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        total_pages:
+          type: integer
+          example: 14
+        current_page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 9
+        items_on_page:
+          type: integer
+          example: 9
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://api.example.org/items/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRead'
+    PatchedAccessDeviceUpdate:
+      type: object
+      properties:
+        box:
+          type: integer
+          nullable: true
+        filial:
+          type: integer
+          nullable: true
+        access_device_id:
+          type: string
+          title: Сквозной номер
+          maxLength: 100
+        manufacturer_number:
+          type: string
+          title: Технический номер производителя
+          maxLength: 255
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeB25Enum'
+          title: Тип устройства
+        battery_level:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+          title: Уровень заряда, %
+        battery_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата и время обновления заряда
+    PatchedBoxIndexationUpdate:
+      type: object
+      properties:
+        box:
+          type: integer
+        indexation_date:
+          type: string
+          format: date
+          title: Дата индексации
+        percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,1})?$
+          title: Процент индексации
+        is_applied:
+          type: boolean
+          title: Индексация выполнена
+    PatchedBoxUpdate:
+      type: object
+      properties:
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        filial:
+          type: integer
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          title: Тип устройства
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: Статус
+    PatchedFilialUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        address:
+          type: string
+          title: Адрес
+        location:
+          type: string
+          title: Локация
+        latitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          title: Широта
+        longitude:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          title: Долгота
+        floors_count:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          title: Количество этажей
+    PatchedOfertUpdate:
+      type: object
+      properties:
+        user:
+          type: integer
+          title: Пользователь
+        box:
+          type: integer
+          title: Бокс
+        usage_type:
+          $ref: '#/components/schemas/UsageTypeEnum'
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        deposit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Уплаченный депозит
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Сумма к возврату
+    PatchedPaymentUpdate:
+      type: object
+      properties:
+        number:
+          type: string
+          title: Номер платежа
+          maxLength: 255
+        ofert:
+          type: integer
+          nullable: true
+          title: Оферта
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        is_successful:
+          type: boolean
+          title: Платёж успешен
+        payment_type:
+          $ref: '#/components/schemas/PaymentTypeEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        bank_id:
+          type: string
+          title: Идентификатор банковского платежа
+          maxLength: 255
+        bank_status:
+          type: string
+          title: Статус банковского платежа
+          maxLength: 100
+    PatchedTariffUpdate:
+      type: object
+      properties:
+        filial:
+          type: integer
+        is_locker:
+          type: boolean
+          default: false
+          title: Локер
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Площадь
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+    PatchedUserUpdate:
+      type: object
+      properties:
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 11
+          minLength: 11
+          pattern: ^7\d{10}$
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        client_type:
+          $ref: '#/components/schemas/ClientTypeEnum'
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          writeOnly: true
+    PaymentCreate:
+      type: object
+      properties:
+        number:
+          type: string
+          title: Номер платежа
+          maxLength: 255
+        ofert:
+          type: integer
+          nullable: true
+          title: Оферта
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        is_successful:
+          type: boolean
+          title: Платёж успешен
+        payment_type:
+          $ref: '#/components/schemas/PaymentTypeEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        bank_id:
+          type: string
+          title: Идентификатор банковского платежа
+          maxLength: 255
+        bank_status:
+          type: string
+          title: Статус банковского платежа
+          maxLength: 100
+      required:
+      - amount
+      - number
+      - payment_method
+      - payment_type
+    PaymentEmployee:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+    PaymentList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер платежа
+          maxLength: 255
+        ofert:
+          allOf:
+          - $ref: '#/components/schemas/PaymentOfert'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          title: Дата и время
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        is_successful:
+          type: boolean
+          title: Платёж успешен
+        payment_type:
+          allOf:
+          - $ref: '#/components/schemas/PaymentTypeEnum'
+          readOnly: true
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        bank_id:
+          type: string
+          title: Идентификатор банковского платежа
+          maxLength: 255
+        bank_status:
+          type: string
+          title: Статус банковского платежа
+          maxLength: 100
+        employee:
+          allOf:
+          - $ref: '#/components/schemas/PaymentEmployee'
+          readOnly: true
+      required:
+      - amount
+      - number
+    PaymentMethodEnum:
+      enum:
+      - acquiring
+      - bank_transfer
+      type: string
+      description: |-
+        * `acquiring` - Эквайринг
+        * `bank_transfer` - По реквизитам
+    PaymentOfert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        usage_type:
+          allOf:
+          - $ref: '#/components/schemas/UsageTypeEnum'
+          readOnly: true
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+        user:
+          allOf:
+          - $ref: '#/components/schemas/PaymentOfertUser'
+          readOnly: true
+      required:
+      - start_date
+    PaymentOfertUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+      required:
+      - phone
+    PaymentRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер платежа
+          maxLength: 255
+        ofert:
+          allOf:
+          - $ref: '#/components/schemas/PaymentOfert'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          title: Дата и время
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        is_successful:
+          type: boolean
+          title: Платёж успешен
+        payment_type:
+          allOf:
+          - $ref: '#/components/schemas/PaymentTypeEnum'
+          readOnly: true
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        bank_id:
+          type: string
+          title: Идентификатор банковского платежа
+          maxLength: 255
+        bank_status:
+          type: string
+          title: Статус банковского платежа
+          maxLength: 100
+        employee:
+          allOf:
+          - $ref: '#/components/schemas/PaymentEmployee'
+          readOnly: true
+      required:
+      - amount
+      - number
+    PaymentTypeEnum:
+      enum:
+      - rent
+      - deposit
+      - refund
+      type: string
+      description: |-
+        * `rent` - Аренда
+        * `deposit` - Депозит
+        * `refund` - Возврат
+    StatusEnum:
+      enum:
+      - available
+      - reserved
+      - rented
+      - guest_visit
+      - exit
+      - overdue
+      - blocked
+      - unavailable
+      type: string
+      description: |-
+        * `available` - Свободен
+        * `reserved` - Забронирован
+        * `rented` - Арендован
+        * `guest_visit` - В гостевом визите
+        * `exit` - Выезд
+        * `overdue` - Просрочен
+        * `blocked` - Заблокирован
+        * `unavailable` - Недоступен к оформлению
+    TargetTypeEnum:
+      enum:
+      - box
+      - filial
+      type: string
+      description: |-
+        * `box` - Бокс
+        * `filial` - Филиал
+    TariffCreate:
+      type: object
+      properties:
+        filial:
+          type: integer
+        is_locker:
+          type: boolean
+          default: false
+          title: Локер
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Площадь
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+      required:
+      - area
+      - filial
+      - monthly_price
+    TariffFilial:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+      required:
+      - name
+    TariffList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/TariffFilial'
+          readOnly: true
+        is_locker:
+          type: boolean
+          default: false
+          title: Локер
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Площадь
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+      required:
+      - area
+      - monthly_price
+    TariffRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/TariffFilial'
+          readOnly: true
+        is_locker:
+          type: boolean
+          default: false
+          title: Локер
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Площадь
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+      required:
+      - area
+      - monthly_price
+    TokenObtainPair:
+      type: object
+      properties:
+        phone:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - password
+      - phone
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - refresh
+    TokenVerify:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+      required:
+      - token
+    UsageTypeEnum:
+      enum:
+      - rent
+      - guest_visit
+      type: string
+      description: |-
+        * `rent` - Аренда
+        * `guest_visit` - Гостевой визит
+    UserBox:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+      required:
+      - number
+    UserBoxDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        access_device_id:
+          type: string
+          title: Сквозной идентификатор
+          maxLength: 255
+        filial:
+          allOf:
+          - $ref: '#/components/schemas/UserFilialDetail'
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        number:
+          type: string
+          title: Номер
+          maxLength: 128
+        floor:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+          title: Этаж
+        building:
+          type: string
+          title: Корпус
+          maxLength: 128
+        length:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Длина
+        width:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Ширина
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+          title: Высота
+        area:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        volume:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        monthly_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Цена аренды за месяц
+        is_locker:
+          type: boolean
+          title: Локер
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceType91bEnum'
+          title: Тип устройства
+        special_price:
+          type: boolean
+          title: Особая цена
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: Статус
+        is_occupied:
+          type: boolean
+          readOnly: true
+      required:
+      - access_device_id
+      - area
+      - floor
+      - height
+      - length
+      - monthly_price
+      - name
+      - number
+      - volume
+      - width
+    UserCreate:
+      type: object
+      properties:
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        password:
+          type: string
+          writeOnly: true
+        phone:
+          type: string
+          maxLength: 11
+          minLength: 11
+          pattern: ^7\d{10}$
+      required:
+      - password
+      - phone
+    UserDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        client_type:
+          nullable: true
+          title: Тип клиента
+          description: |-
+            Для администраторов может не указываться.
+
+            * `individual` - Физическое лицо
+            * `legal_entity` - Юридическое лицо
+          oneOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        is_staff:
+          type: boolean
+          title: Статус персонала
+          description: Отметьте, если пользователь может входить в административную
+            часть сайта.
+        date_joined:
+          type: string
+          format: date-time
+          title: Дата регистрации
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          readOnly: true
+          nullable: true
+        boxes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserBoxDetail'
+          readOnly: true
+        oferts:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserOfertDetail'
+          readOnly: true
+      required:
+      - phone
+    UserFilialDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        location:
+          type: string
+          title: Локация
+      required:
+      - location
+      - name
+    UserOfert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+    UserOfertDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          nullable: true
+          title: Номер оферты
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+          title: Дата начала
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          title: Дата окончания
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Цена аренды
+        next_charge_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего списания
+      required:
+      - start_date
+    UserProfile:
+      oneOf:
+      - $ref: '#/components/schemas/IndividualProfile'
+      - $ref: '#/components/schemas/LegalEntityProfile'
+    UserRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 20
+        client_type:
+          nullable: true
+          title: Тип клиента
+          description: |-
+            Для администраторов может не указываться.
+
+            * `individual` - Физическое лицо
+            * `legal_entity` - Юридическое лицо
+          oneOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Баланс
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        is_staff:
+          type: boolean
+          title: Статус персонала
+          description: Отметьте, если пользователь может входить в административную
+            часть сайта.
+        date_joined:
+          type: string
+          format: date-time
+          title: Дата регистрации
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          readOnly: true
+          nullable: true
+        boxes:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserBox'
+          readOnly: true
+        oferts:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserOfert'
+          readOnly: true
+      required:
+      - phone
+    UserUpdate:
+      type: object
+      properties:
+        email:
+          nullable: true
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 11
+          minLength: 11
+          pattern: ^7\d{10}$
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        client_type:
+          $ref: '#/components/schemas/ClientTypeEnum'
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          writeOnly: true
+      required:
+      - phone
+    VerificationStatusEnum:
+      enum:
+      - not_verified
+      - pending
+      - verified
+      - rejected
+      type: string
+      description: |-
+        * `not_verified` - Не подтверждён
+        * `pending` - На проверке
+        * `verified` - Подтверждён
+        * `rejected` - Отклонён
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
